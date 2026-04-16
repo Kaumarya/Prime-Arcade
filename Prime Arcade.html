@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRIME ARCADE // Gaming Universe</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --neon-cyan: #00f5ff;
+    --neon-pink: #ff006e;
+    --neon-yellow: #ffbe0b;
+    --neon-green: #39ff14;
+    --dark: #030712;
+    --dark2: #0a0f1e;
+    --dark3: #0d1530;
+    --text: #e2e8f0;
+    --glow-cyan: 0 0 20px #00f5ff80, 0 0 60px #00f5ff40;
+    --glow-pink: 0 0 20px #ff006e80, 0 0 60px #ff006e40;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Rajdhani', sans-serif; background: var(--dark); color: var(--text); overflow-x: hidden; cursor: none; }
+
+  .cursor { position: fixed; width: 12px; height: 12px; background: var(--neon-cyan); border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%,-50%); mix-blend-mode: screen; transition: transform 0.1s; }
+  .cursor-ring { position: fixed; width: 40px; height: 40px; border: 1px solid var(--neon-cyan); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%,-50%); transition: all 0.15s ease; opacity: 0.6; }
+  #matrix-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; opacity: 0.06; pointer-events: none; }
+
+  /* NAV */
+  nav { position: fixed; top: 0; width: 100%; z-index: 1000; padding: 20px 60px; display: flex; justify-content: space-between; align-items: center; backdrop-filter: blur(20px); background: rgba(3,7,18,0.85); border-bottom: 1px solid rgba(0,245,255,0.1); transition: all 0.3s; }
+  nav.scrolled { padding: 12px 60px; border-bottom-color: rgba(0,245,255,0.3); }
+  .logo { font-family: 'Orbitron', sans-serif; font-size: 1.6rem; font-weight: 900; letter-spacing: 3px; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .logo sup { font-size: 0.6rem; letter-spacing: 6px; color: var(--neon-yellow); -webkit-text-fill-color: var(--neon-yellow); vertical-align: super; margin-left: 2px; }
+  .nav-links { display: flex; gap: 40px; list-style: none; }
+  .nav-links a { font-family: 'Orbitron', sans-serif; font-size: 0.7rem; letter-spacing: 3px; text-transform: uppercase; color: var(--text); text-decoration: none; position: relative; padding-bottom: 4px; transition: color 0.3s; }
+  .nav-links a::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 1px; background: var(--neon-cyan); transition: width 0.3s; }
+  .nav-links a:hover { color: var(--neon-cyan); }
+  .nav-links a:hover::after { width: 100%; }
+  .nav-btn { font-family: 'Orbitron', sans-serif; font-size: 0.65rem; letter-spacing: 3px; padding: 10px 24px; background: transparent; border: 1px solid var(--neon-cyan); color: var(--neon-cyan); text-transform: uppercase; cursor: none; transition: all 0.3s; clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%); }
+  .nav-btn:hover { background: var(--neon-cyan); color: var(--dark); box-shadow: var(--glow-cyan); }
+
+  /* HERO */
+  #hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 120px 40px 80px; position: relative; z-index: 1; overflow: hidden; }
+  .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(0,245,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0,245,255,0.04) 1px, transparent 1px); background-size: 60px 60px; }
+  .orb1, .orb2 { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; }
+  .orb1 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(0,245,255,0.15), transparent 70%); top: -100px; left: -150px; animation: orbFloat1 8s ease-in-out infinite; }
+  .orb2 { width: 400px; height: 400px; background: radial-gradient(circle, rgba(255,0,110,0.12), transparent 70%); bottom: -100px; right: -100px; animation: orbFloat2 10s ease-in-out infinite; }
+  @keyframes orbFloat1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(60px,40px)} }
+  @keyframes orbFloat2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-40px,-60px)} }
+  .hero-eyebrow { font-family: 'Orbitron', sans-serif; font-size: 0.65rem; letter-spacing: 8px; text-transform: uppercase; color: var(--neon-cyan); margin-bottom: 24px; opacity: 0; transform: translateY(20px); animation: fadeUp 0.8s 0.3s forwards; }
+  .hero-title { font-family: 'Orbitron', sans-serif; font-size: clamp(3rem, 9vw, 7.5rem); font-weight: 900; line-height: 0.9; letter-spacing: -2px; margin-bottom: 30px; opacity: 0; transform: translateY(30px); animation: fadeUp 0.8s 0.5s forwards; }
+  .hero-title .line1 { display: block; background: linear-gradient(135deg, #fff 0%, var(--neon-cyan) 50%, #fff 100%); background-size: 200%; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: shimmer 3s linear infinite; }
+  .hero-title .line2 { display: block; color: var(--neon-pink); -webkit-text-fill-color: var(--neon-pink); text-shadow: var(--glow-pink); }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+  .hero-sub { font-size: 1.1rem; letter-spacing: 2px; color: rgba(226,232,240,0.6); max-width: 520px; margin: 0 auto 50px; opacity: 0; transform: translateY(20px); animation: fadeUp 0.8s 0.7s forwards; }
+  .hero-cta { display: flex; gap: 20px; justify-content: center; opacity: 0; transform: translateY(20px); animation: fadeUp 0.8s 0.9s forwards; }
+  .btn-primary { font-family: 'Orbitron', sans-serif; font-size: 0.7rem; letter-spacing: 4px; padding: 16px 40px; background: var(--neon-cyan); color: var(--dark); border: none; cursor: none; font-weight: 700; text-transform: uppercase; transition: all 0.3s; clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%); position: relative; overflow: hidden; }
+  .btn-primary::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); transition: left 0.5s; }
+  .btn-primary:hover::before { left: 100%; }
+  .btn-primary:hover { box-shadow: var(--glow-cyan); transform: scale(1.05); }
+  .btn-secondary { font-family: 'Orbitron', sans-serif; font-size: 0.7rem; letter-spacing: 4px; padding: 16px 40px; background: transparent; color: var(--text); border: 1px solid rgba(226,232,240,0.2); cursor: none; text-transform: uppercase; transition: all 0.3s; clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%); }
+  .btn-secondary:hover { border-color: var(--neon-pink); color: var(--neon-pink); box-shadow: var(--glow-pink); }
+  .scroll-indicator { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; opacity: 0; animation: fadeUp 1s 1.5s forwards; }
+  .scroll-indicator span { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 4px; color: rgba(0,245,255,0.5); }
+  .scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, var(--neon-cyan), transparent); animation: scrollPulse 1.5s ease-in-out infinite; }
+  @keyframes scrollPulse { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+  /* STATS */
+  #stats { padding: 30px 60px; position: relative; z-index: 1; background: linear-gradient(90deg, rgba(0,245,255,0.04), rgba(255,0,110,0.04)); border-top: 1px solid rgba(0,245,255,0.12); border-bottom: 1px solid rgba(0,245,255,0.12); display: flex; justify-content: space-around; align-items: center; }
+  .stat-item { text-align: center; opacity: 0; transform: translateY(20px); transition: all 0.6s; }
+  .stat-item.visible { opacity: 1; transform: translateY(0); }
+  .stat-num { font-family: 'Orbitron', sans-serif; font-size: 2.2rem; font-weight: 900; color: var(--neon-cyan); text-shadow: var(--glow-cyan); }
+  .stat-label { font-size: 0.75rem; letter-spacing: 3px; text-transform: uppercase; color: rgba(226,232,240,0.4); margin-top: 4px; }
+  .stat-divider { width: 1px; height: 50px; background: linear-gradient(to bottom, transparent, rgba(0,245,255,0.3), transparent); }
+
+  /* GAMES GRID */
+  #games { padding: 120px 60px; overflow: hidden; position: relative; z-index: 1; }
+  .section-header { text-align: center; margin-bottom: 80px; }
+  .section-tag { font-family: 'Orbitron', sans-serif; font-size: 0.6rem; letter-spacing: 6px; text-transform: uppercase; color: var(--neon-pink); margin-bottom: 16px; }
+  .section-title { font-family: 'Orbitron', sans-serif; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 900; letter-spacing: 2px; background: linear-gradient(135deg, #fff, rgba(226,232,240,0.6)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 16px; }
+  .section-line { width: 60px; height: 2px; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink)); margin: 0 auto; box-shadow: var(--glow-cyan); }
+
+  .games-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+
+  .game-card { position: relative; aspect-ratio: 2/3; overflow: hidden; cursor: none; opacity: 0; transform: translateY(60px); transition: opacity 0.8s cubic-bezier(0.23,1,0.32,1), transform 0.8s cubic-bezier(0.23,1,0.32,1); background: #0a0f1e; }
+  .game-card.visible { opacity: 1; transform: translateY(0); }
+  .game-card:nth-child(2) { transition-delay: 0.1s; }
+  .game-card:nth-child(3) { transition-delay: 0.2s; }
+  .game-card:nth-child(4) { transition-delay: 0.3s; }
+  .game-card:nth-child(5) { transition-delay: 0.4s; }
+  .game-card:nth-child(6) { transition-delay: 0.5s; }
+
+  .card-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.23,1,0.32,1), opacity 0.5s; z-index: 1; }
+  .game-card:hover .card-image { transform: scale(1.06); }
+
+  /* Video styles removed */
+
+  /* Genre-colored accent line at top of each card */
+  .card-accent { position: absolute; top: 0; left: 0; right: 0; height: 3px; z-index: 10; transition: height 0.3s; }
+  .accent-red { background: linear-gradient(90deg, #ff006e, #ff4040, transparent); }
+  .accent-blue { background: linear-gradient(90deg, #00f5ff, #0080ff, transparent); }
+  .accent-purple { background: linear-gradient(90deg, #9b5de5, #c77dff, transparent); }
+  .accent-orange { background: linear-gradient(90deg, #ff9500, #ffbe0b, transparent); }
+  .accent-green { background: linear-gradient(90deg, #39ff14, #00f5ff, transparent); }
+  .accent-indigo { background: linear-gradient(90deg, #4361ee, #7209b7, transparent); }
+  .game-card:hover .card-accent { height: 4px; }
+
+  .card-overlay { position: absolute; inset: 0; z-index: 3; background: linear-gradient(to top, rgba(3,7,18,0.95) 0%, rgba(3,7,18,0.2) 50%, transparent 100%); transition: background 0.4s; }
+  .game-card:hover .card-overlay { background: linear-gradient(to top, rgba(3,7,18,0.98) 0%, rgba(3,7,18,0.1) 50%, transparent 100%); }
+  .card-border { position: absolute; inset: 0; z-index: 8; border: 1px solid rgba(0,245,255,0); transition: all 0.4s; pointer-events: none; }
+  .game-card:hover .card-border { border-color: rgba(0,245,255,0.5); box-shadow: inset 0 0 40px rgba(0,245,255,0.06); }
+
+  .hover-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 9; font-family: 'Orbitron', sans-serif; font-size: 0.5rem; letter-spacing: 3px; text-transform: uppercase; color: rgba(0,245,255,0.8); display: flex; flex-direction: column; align-items: center; gap: 8px; transition: opacity 0.3s; }
+  .hover-hint svg { width: 32px; height: 32px; fill: none; stroke: var(--neon-cyan); stroke-width: 1.5; animation: playPulse 2s ease-in-out infinite; }
+  @keyframes playPulse { 0%,100%{transform:scale(1);opacity:0.6} 50%{transform:scale(1.2);opacity:1} }
+  .game-card:hover .hover-hint { opacity: 0; pointer-events: none; }
+
+  .card-content { position: absolute; bottom: 0; left: 0; right: 0; padding: 28px; z-index: 9; transform: translateY(10px); transition: transform 0.4s; }
+  .game-card:hover .card-content { transform: translateY(0); }
+  .card-genre { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 6px; }
+  .card-title { font-family: 'Orbitron', sans-serif; font-size: 1.3rem; font-weight: 700; letter-spacing: 1px; margin-bottom: 8px; }
+  .card-desc { font-size: 0.82rem; color: rgba(226,232,240,0.55); line-height: 1.5; margin-bottom: 18px; opacity: 0; transform: translateY(10px); transition: opacity 0.3s 0.1s, transform 0.3s 0.1s; }
+  .game-card:hover .card-desc { opacity: 1; transform: translateY(0); }
+  .card-meta { display: flex; justify-content: space-between; align-items: center; }
+  .card-rating { font-family: 'Orbitron', sans-serif; font-size: 0.75rem; color: var(--neon-yellow); }
+  .card-play { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 3px; text-transform: uppercase; padding: 8px 18px; border: 1px solid currentColor; background: transparent; cursor: none; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); opacity: 0; transform: translateY(8px); transition: opacity 0.3s 0.15s, transform 0.3s 0.15s, background 0.2s; }
+  .game-card:hover .card-play { opacity: 1; transform: translateY(0); }
+  .play-red { color: var(--neon-pink); }
+  .play-red:hover { background: var(--neon-pink); color: var(--dark); }
+  .play-blue { color: var(--neon-cyan); }
+  .play-blue:hover { background: var(--neon-cyan); color: var(--dark); }
+  .play-purple { color: #c77dff; }
+  .play-purple:hover { background: #c77dff; color: var(--dark); }
+  .play-orange { color: var(--neon-yellow); }
+  .play-orange:hover { background: var(--neon-yellow); color: var(--dark); }
+  .play-green { color: var(--neon-green); }
+  .play-green:hover { background: var(--neon-green); color: var(--dark); }
+  .play-indigo { color: #7209b7; border-color: #7209b7; }
+  .play-indigo:hover { background: #7209b7; color: white; }
+
+  .genre-red { color: var(--neon-pink); }
+  .genre-blue { color: var(--neon-cyan); }
+  .genre-purple { color: #c77dff; }
+  .genre-orange { color: var(--neon-yellow); }
+  .genre-green { color: var(--neon-green); }
+  .genre-indigo { color: #a78bfa; }
+
+  /* MARQUEE */
+  #marquee { padding: 28px 0; overflow: hidden; position: relative; z-index: 1; border-top: 1px solid rgba(0,245,255,0.08); border-bottom: 1px solid rgba(0,245,255,0.08); background: rgba(0,245,255,0.015); }
+  .marquee-track { display: flex; gap: 60px; white-space: nowrap; animation: marqueeScroll 25s linear infinite; }
+  @keyframes marqueeScroll { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  .marquee-item { font-family: 'Orbitron', sans-serif; font-size: 0.65rem; letter-spacing: 4px; text-transform: uppercase; color: rgba(0,245,255,0.35); flex-shrink: 0; }
+  .marquee-item span { color: var(--neon-pink); margin: 0 10px; }
+
+  /* FEATURED */
+  #featured { padding: 120px 60px; background: linear-gradient(180deg, transparent, var(--dark2), transparent); position: relative; z-index: 1; }
+  .featured-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; max-width: 1200px; margin: 0 auto; }
+  .featured-visual { position: relative; aspect-ratio: 1; opacity: 0; transform: translateX(-60px); transition: all 1s cubic-bezier(0.23,1,0.32,1); }
+  .featured-visual.visible { opacity: 1; transform: translateX(0); }
+  .featured-screen { width: 100%; height: 100%; background: var(--dark3); border: 1px solid rgba(0,245,255,0.2); position: relative; overflow: hidden; clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); }
+  .featured-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.65; z-index: 0; }
+  .featured-screen-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(3,7,18,0.6) 0%, transparent 60%); z-index: 1; }
+  .scan-line { position: absolute; width: 100%; height: 2px; background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent); opacity: 0.3; animation: scanLine 4s linear infinite; top: 0; z-index: 2; }
+  @keyframes scanLine { from{top:0%} to{top:100%} }
+  .corner-decor { position: absolute; width: 20px; height: 20px; border-color: var(--neon-cyan); border-style: solid; opacity: 0.5; z-index: 3; }
+  .corner-tl{top:-1px;left:-1px;border-width:2px 0 0 2px} .corner-tr{top:-1px;right:-1px;border-width:2px 2px 0 0} .corner-bl{bottom:-1px;left:-1px;border-width:0 0 2px 2px} .corner-br{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+  .featured-screen-label { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 4px; color: var(--neon-cyan); text-shadow: var(--glow-cyan); z-index: 3; white-space: nowrap; }
+  .featured-info { opacity: 0; transform: translateX(60px); transition: all 1s cubic-bezier(0.23,1,0.32,1); }
+  .featured-info.visible { opacity: 1; transform: translateX(0); }
+  .featured-badge { display: inline-block; font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 4px; padding: 6px 16px; background: rgba(255,0,110,0.1); border: 1px solid rgba(255,0,110,0.4); color: var(--neon-pink); margin-bottom: 24px; clip-path: polygon(6px 0%, 100% 0%, calc(100% - 6px) 100%, 0% 100%); }
+  .featured-title { font-family: 'Orbitron', sans-serif; font-size: 2.8rem; font-weight: 900; line-height: 1.1; margin-bottom: 20px; letter-spacing: 1px; }
+  .featured-desc { font-size: 1rem; line-height: 1.7; color: rgba(226,232,240,0.6); margin-bottom: 30px; }
+  .featured-tags { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 40px; }
+  .tag { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 2px; padding: 6px 14px; background: rgba(0,245,255,0.05); border: 1px solid rgba(0,245,255,0.2); color: var(--neon-cyan); clip-path: polygon(5px 0%, 100% 0%, calc(100% - 5px) 100%, 0% 100%); }
+  .featured-btns { display: flex; gap: 16px; }
+
+  /* NEWSLETTER */
+  #newsletter { padding: 120px 60px; text-align: center; position: relative; z-index: 1; overflow: hidden; }
+  .nl-bg { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0,245,255,0.07) 0%, transparent 70%); }
+  .nl-title { font-family: 'Orbitron', sans-serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 900; letter-spacing: 2px; margin-bottom: 16px; opacity: 0; transform: translateY(30px); transition: all 0.8s; }
+  .nl-title.visible { opacity: 1; transform: translateY(0); }
+  .nl-sub { font-size: 1rem; color: rgba(226,232,240,0.5); letter-spacing: 2px; margin-bottom: 50px; opacity: 0; transform: translateY(20px); transition: all 0.8s 0.1s; }
+  .nl-sub.visible { opacity: 1; transform: translateY(0); }
+  .nl-form { display: flex; max-width: 500px; margin: 0 auto; opacity: 0; transform: translateY(20px); transition: all 0.8s 0.2s; }
+  .nl-form.visible { opacity: 1; transform: translateY(0); }
+  .nl-input { flex: 1; padding: 16px 24px; background: rgba(255,255,255,0.03); border: 1px solid rgba(0,245,255,0.3); border-right: none; color: var(--text); font-family: 'Rajdhani', sans-serif; font-size: 0.9rem; letter-spacing: 1px; outline: none; transition: border-color 0.3s; }
+  .nl-input::placeholder { color: rgba(226,232,240,0.3); }
+  .nl-input:focus { border-color: var(--neon-cyan); }
+  .nl-submit { font-family: 'Orbitron', sans-serif; font-size: 0.6rem; letter-spacing: 3px; padding: 16px 28px; background: var(--neon-cyan); color: var(--dark); border: none; cursor: none; font-weight: 700; text-transform: uppercase; transition: all 0.3s; }
+  .nl-submit:hover { box-shadow: var(--glow-cyan); }
+
+  /* FOOTER */
+  footer { padding: 60px; border-top: 1px solid rgba(0,245,255,0.1); display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+  .footer-logo { font-family: 'Orbitron', sans-serif; font-size: 1.4rem; font-weight: 900; letter-spacing: 4px; background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .footer-links { display: flex; gap: 30px; }
+  .footer-links a { font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: rgba(226,232,240,0.3); text-decoration: none; transition: color 0.3s; }
+  .footer-links a:hover { color: var(--neon-cyan); }
+  .footer-copy { font-family: 'Orbitron', sans-serif; font-size: 0.55rem; letter-spacing: 2px; color: rgba(226,232,240,0.2); }
+
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+<canvas id="matrix-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="navbar">
+  <div class="logo">PRIME ARCADE<sup>™</sup></div>
+  <ul class="nav-links">
+    <li><a href="#games">Games</a></li>
+    <li><a href="#featured">Featured</a></li>
+    <li><a href="#newsletter">Community</a></li>
+  </ul>
+  <button class="nav-btn">Play Now</button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid"></div>
+  <div class="orb1"></div>
+  <div class="orb2"></div>
+  <p class="hero-eyebrow">// The Ultimate Gaming Destination</p>
+  <h1 class="hero-title">
+    <span class="line1">PRIME</span>
+    <span class="line2">ARCADE</span>
+  </h1>
+  <p class="hero-sub">Six worlds. Six legends. One arcade to rule them all. Choose your universe and dominate.</p>
+  <div class="hero-cta">
+    <button class="btn-primary">Browse Games</button>
+    <button class="btn-secondary">Watch Trailers</button>
+  </div>
+  <div class="scroll-indicator">
+    <span>Scroll to explore</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="stat-item"><div class="stat-num" data-target="3.8">0</div><div class="stat-label">Million Players</div></div>
+  <div class="stat-divider"></div>
+  <div class="stat-item"><div class="stat-num" data-target="200">0</div><div class="stat-label">Games Available</div></div>
+  <div class="stat-divider"></div>
+  <div class="stat-item"><div class="stat-num" data-target="52">0</div><div class="stat-label">Hours Avg Playtime</div></div>
+  <div class="stat-divider"></div>
+  <div class="stat-item"><div class="stat-num" data-target="99.9">0</div><div class="stat-label">% Uptime</div></div>
+</section>
+
+<!-- GAMES -->
+<section id="games">
+  <div class="section-header">
+    <p class="section-tag">// Game Library</p>
+    <h2 class="section-title">Choose Your Universe</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="games-grid">
+
+    <!-- CARD 1: Shadow Realm — Dark RPG -->
+    <div class="game-card">
+      <div class="card-accent accent-red"></div>
+      <img class="card-image" style="object-position: center 20%;"
+        src="./assets/images/shadow_realm_1776357221277.png"
+        alt="Shadow Realm — dark armored knight in fog" loading="lazy">
+      <div class="card-overlay"></div>
+      <div class="card-border"></div>
+      <div class="hover-hint">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="#ff006e" stroke="none"/></svg>
+        VIEW DETAILS
+      </div>
+      <div class="card-content">
+        <p class="card-genre genre-red">// Dark RPG</p>
+        <h3 class="card-title">Shadow Realm</h3>
+        <p class="card-desc">Suit up in dark armor and wage war in the shadow-soaked underworld. Brave medieval knights clash in brutal, glory-seeking battles.</p>
+        <div class="card-meta">
+          <span class="card-rating">★★★★★ 9.8</span>
+          <button class="card-play play-red">Play Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 2: Void Protocol — Sci-Fi / Space -->
+    <div class="game-card">
+      <div class="card-accent accent-blue"></div>
+      <img class="card-image" style="object-position: center;"
+        src="./assets/images/void_protocol_1776357261580.png"
+        alt="Void Protocol — galaxy nebula space" loading="lazy">
+      <div class="card-overlay"></div>
+      <div class="card-border"></div>
+      <div class="hover-hint">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="#00f5ff" stroke="none"/></svg>
+        VIEW DETAILS
+      </div>
+      <div class="card-content">
+        <p class="card-genre genre-blue">// Sci-Fi Strategy</p>
+        <h3 class="card-title">Void Protocol</h3>
+        <p class="card-desc">Pilot through neon-lit star corridors and command fleets across infinite galaxies. The cosmos bows to your strategy.</p>
+        <div class="card-meta">
+          <span class="card-rating">★★★★★ 9.5</span>
+          <button class="card-play play-blue">Play Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 3: Arcane Chronicle — Fantasy Magic -->
+    <div class="game-card">
+      <div class="card-accent accent-purple"></div>
+      <img class="card-image" style="object-position: center;"
+        src="./assets/images/arcane_chronicle_1776357296400.png"
+        alt="Arcane Chronicle — mystical magic glowing spells" loading="lazy">
+      <div class="card-overlay"></div>
+      <div class="card-border"></div>
+      <div class="hover-hint">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="#c77dff" stroke="none"/></svg>
+        VIEW DETAILS
+      </div>
+      <div class="card-content">
+        <p class="card-genre genre-purple">// Dark Fantasy</p>
+        <h3 class="card-title">Arcane Chronicle</h3>
+        <p class="card-desc">Conjure forbidden spells within shadowy ritual circles. Master arcane arts as hooded disciples gather around flickering flames.</p>
+        <div class="card-meta">
+          <span class="card-rating">★★★★☆ 9.1</span>
+          <button class="card-play play-purple">Play Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 4: Hyperdrive X — Racing -->
+    <div class="game-card">
+      <div class="card-accent accent-orange"></div>
+      <img class="card-image" style="object-position: center;"
+        src="./assets/images/hyperdrive_x_1776357324440.png"
+        alt="Hyperdrive X — neon city street racing at night" loading="lazy">
+      <div class="card-overlay"></div>
+      <div class="card-border"></div>
+      <div class="hover-hint">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="#ffbe0b" stroke="none"/></svg>
+        VIEW DETAILS
+      </div>
+      <div class="card-content">
+        <p class="card-genre genre-orange">// Street Racing</p>
+        <h3 class="card-title">Hyperdrive X</h3>
+        <p class="card-desc">Tear through neon-drenched city streets at breakneck speeds. Weave through traffic, dodge headlights and own every corner.</p>
+        <div class="card-meta">
+          <span class="card-rating">★★★★★ 9.7</span>
+          <button class="card-play play-orange">Play Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 5: Zero Point — Tactical Shooter -->
+    <div class="game-card">
+      <div class="card-accent accent-green"></div>
+      <img class="card-image" style="object-position: center;"
+        src="./assets/images/zero_point_1776357345733.png"
+        alt="Zero Point — tactical shooter dark combat" loading="lazy">
+      <div class="card-overlay"></div>
+      <div class="card-border"></div>
+      <div class="hover-hint">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="#39ff14" stroke="none"/></svg>
+        VIEW DETAILS
+      </div>
+      <div class="card-content">
+        <p class="card-genre genre-green">// Tactical Combat</p>
+        <h3 class="card-title">Zero Point</h3>
+        <p class="card-desc">Stand alone against all odds. Raise your weapon, face the light, and let your warrior spirit forge victory from the darkness.</p>
+        <div class="card-meta">
+          <span class="card-rating">★★★★★ 9.9</span>
+          <button class="card-play play-green">Play Now</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD 6: Nebula Core — Space Adventure -->
+    <div class="game-card">
+      <div class="card-accent accent-indigo"></div>
+      <img class="card-image" style="object-position: center;"
+        src="./assets/images/nebula_core_1776357417747.png"
+        alt="Nebula Core — space stars nebula galaxy" loading="lazy">
+      <div class="card-overlay"></div>
+      <div class="card-border"></div>
+      <div class="hover-hint">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="#a78bfa" stroke="none"/></svg>
+        VIEW DETAILS
+      </div>
+      <div class="card-content">
+        <p class="card-genre genre-indigo">// Space Adventure</p>
+        <h3 class="card-title">Nebula Core</h3>
+        <p class="card-desc">Decode ancient stellar maps lit by candlelight and journey through dying stars to forgotten worlds at the edge of the known universe.</p>
+        <div class="card-meta">
+          <span class="card-rating">★★★★☆ 8.9</span>
+          <button class="card-play play-indigo">Play Now</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div id="marquee">
+  <div class="marquee-track">
+    <span class="marquee-item">Dark RPG<span>✦</span></span>
+    <span class="marquee-item">Sci-Fi Strategy<span>✦</span></span>
+    <span class="marquee-item">Dark Fantasy<span>✦</span></span>
+    <span class="marquee-item">Street Racing<span>✦</span></span>
+    <span class="marquee-item">Tactical Combat<span>✦</span></span>
+    <span class="marquee-item">Space Adventure<span>✦</span></span>
+    <span class="marquee-item">Multiplayer Online<span>✦</span></span>
+    <span class="marquee-item">Open World RPG<span>✦</span></span>
+    <span class="marquee-item">Dark RPG<span>✦</span></span>
+    <span class="marquee-item">Sci-Fi Strategy<span>✦</span></span>
+    <span class="marquee-item">Dark Fantasy<span>✦</span></span>
+    <span class="marquee-item">Street Racing<span>✦</span></span>
+    <span class="marquee-item">Tactical Combat<span>✦</span></span>
+    <span class="marquee-item">Space Adventure<span>✦</span></span>
+    <span class="marquee-item">Multiplayer Online<span>✦</span></span>
+    <span class="marquee-item">Open World RPG<span>✦</span></span>
+  </div>
+</div>
+
+<!-- FEATURED -->
+<section id="featured">
+  <div class="section-header">
+    <p class="section-tag">// Game of the Year</p>
+    <h2 class="section-title">Featured Title</h2>
+    <div class="section-line"></div>
+  </div>
+  <div class="featured-layout">
+    <div class="featured-visual">
+      <div class="featured-screen">
+        <!-- Shadow Realm featured image -->
+        <img class="featured-image" style="object-position: center;" src="./assets/images/shadow_realm_1776357221277.png" alt="Shadow Realm Gameplay" loading="lazy">
+        <div class="featured-screen-overlay"></div>
+        <div class="scan-line"></div>
+        <div class="corner-decor corner-tl"></div>
+        <div class="corner-decor corner-tr"></div>
+        <div class="corner-decor corner-bl"></div>
+        <div class="corner-decor corner-br"></div>
+        <div class="featured-screen-label">// SHADOW REALM</div>
+      </div>
+    </div>
+    <div class="featured-info">
+      <div class="featured-badge">🏆 Game of the Year 2025</div>
+      <h3 class="featured-title">The Ultimate<br>Dark Fantasy</h3>
+      <p class="featured-desc">Step into a world where darkness breathes and every shadow hides an enemy. Shadow Realm is the definitive dark RPG — 200+ hours of lore, 60 unique warrior classes, and brutal medieval combat that punishes every mistake.</p>
+      <div class="featured-tags">
+        <span class="tag">Dark RPG</span>
+        <span class="tag">Open World</span>
+        <span class="tag">Co-op Multiplayer</span>
+        <span class="tag">Medieval Combat</span>
+      </div>
+      <div class="featured-btns">
+        <button class="btn-primary">Play Free</button>
+        <button class="btn-secondary">Learn More</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NEWSLETTER -->
+<section id="newsletter">
+  <div class="nl-bg"></div>
+  <h2 class="nl-title">Join Prime Arcade</h2>
+  <p class="nl-sub">Early access, exclusive drops and intel from the front lines</p>
+  <div class="nl-form">
+    <input type="email" class="nl-input" placeholder="Enter your email address">
+    <button class="nl-submit">Join Now</button>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">PRIME ARCADE</div>
+  <div class="footer-links">
+    <a href="#">About</a><a href="#">Careers</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Support</a>
+  </div>
+  <div class="footer-copy">© 2025 PRIME ARCADE. All rights reserved.</div>
+</footer>
+
+<script>
+  // CURSOR
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+  document.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    cursor.style.left = mouseX + 'px'; cursor.style.top = mouseY + 'px';
+  });
+  (function animateRing() {
+    ringX += (mouseX - ringX) * 0.12; ringY += (mouseY - ringY) * 0.12;
+    ring.style.left = ringX + 'px'; ring.style.top = ringY + 'px';
+    requestAnimationFrame(animateRing);
+  })();
+  document.querySelectorAll('button, a').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.transform = 'translate(-50%,-50%) scale(1.5)'; ring.style.borderColor = '#ff006e'; ring.style.transform = 'translate(-50%,-50%) scale(1.5)'; });
+    el.addEventListener('mouseleave', () => { cursor.style.transform = 'translate(-50%,-50%) scale(1)'; ring.style.borderColor = '#00f5ff'; ring.style.transform = 'translate(-50%,-50%) scale(1)'; });
+  });
+
+  // MATRIX CANVAS
+  const canvas = document.getElementById('matrix-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const cols = Math.floor(canvas.width / 20);
+  const drops = Array(cols).fill(1);
+  const chars = '01アイウエオカキクケコサシスセソ';
+  setInterval(() => {
+    ctx.fillStyle = 'rgba(3,7,18,0.05)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00f5ff'; ctx.font = '14px monospace';
+    drops.forEach((y, i) => {
+      ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 20, y * 20);
+      if (y * 20 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    });
+  }, 50);
+  window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+
+  // NAVBAR SCROLL
+  window.addEventListener('scroll', () => { document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 50); });
+
+  // SCROLL REVEAL
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.stat-item, .game-card, .featured-visual, .featured-info, .nl-title, .nl-sub, .nl-form').forEach(el => observer.observe(el));
+
+  // COUNTERS
+  const counterObs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { animateCounters(); counterObs.disconnect(); } });
+  }, { threshold: 0.5 });
+  counterObs.observe(document.getElementById('stats'));
+  function animateCounters() {
+    document.querySelectorAll('.stat-num').forEach(el => {
+      const target = parseFloat(el.dataset.target);
+      const isDecimal = target % 1 !== 0;
+      const start = performance.now();
+      (function update(now) {
+        const p = Math.min((now - start) / 2000, 1);
+        const v = target * (1 - Math.pow(1 - p, 4));
+        el.textContent = isDecimal ? v.toFixed(1) : Math.floor(v).toLocaleString();
+        if (p < 1) requestAnimationFrame(update);
+        else el.textContent = isDecimal ? target.toFixed(1) : target.toLocaleString();
+      })(start);
+    });
+  }
+
+  // PARALLAX
+  window.addEventListener('scroll', () => {
+    const s = window.scrollY;
+    const t = document.querySelector('.hero-title');
+    const sub = document.querySelector('.hero-sub');
+    if (t) t.style.transform = `translateY(${s * 0.25}px)`;
+    if (sub) sub.style.transform = `translateY(${s * 0.15}px)`;
+  });
+
+  // Image hover effects are handled by CSS
+</script>
+</body>
+</html>
